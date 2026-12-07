@@ -36,7 +36,7 @@ Multiple parts, unknown availability, and base parts without branded equivalents
 
 Confirmed engine and submodel conflicts are checked against the supplied IDs. An answer receives a mismatch reason when all of its contributing applications conflict with that input ID. A matching or unspecified catalog ID is not treated as a confirmed conflict. Names, engine-liter descriptions, notes, and other catalog conditions are shown as context rather than additional matching restrictions.
 
-Missing part mappings, invalid vehicle IDs, conflicting part mappings, and conflicting descriptions for a status code can require review. The displayed answer remains available for inspection.
+Missing part mappings, unusable Base Vehicle IDs, conflicting part mappings, and conflicting descriptions for a status code can require review. The displayed answer remains available for inspection.
 
 ## Team operation and traceability
 

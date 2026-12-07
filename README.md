@@ -1,69 +1,77 @@
-# Catalog Inquiry Automation
+# AZ NYA — Parts Inquiry Desktop App
 
-**From an Access macro to a shared reporting application.**
+**A Windows application that turns vehicle and part inquiries into a completed parts-and-availability report.**
 
-AZ NYA matches vehicle and part inquiries from an Excel workbook to automotive catalog data. It connects matching base parts to branded equivalents and returns one workbook containing part numbers, availability, matching details, and reasons for review.
+An inquiry identifies a vehicle and the component being requested. The catalog team needs matching parts, branded part numbers, and availability information. AZ NYA brings that work into one desktop application: select an Excel workbook, check the shared mappings, run the audit, and open the completed report.
 
-I rebuilt the existing Access workflow as a C#/.NET Windows application connected to SQL Server. The work covered understanding the original process, clarifying its matching rules, and making the resulting tool available to coworkers through a shared shortcut.
+I built the application to replace an existing Microsoft Access macro workflow, from investigating its queries and clarifying matching rules to designing the interface and delivering a shared app for coworkers.
 
 **Status:** Deployed for internal use on Windows.  
 **Built with:** C# · .NET · Windows Forms · SQL Server · Excel/Open XML
 
-![Workflow illustration showing an Excel workbook passing through the shared application and catalog matching to an Excel report](assets/workflow-overview.png)
+![The AZ NYA desktop application showing workbook selection and a preview of sample inquiries](assets/app-workbook.png)
 
-*Workflow illustration of the implemented process. This is not an application screenshot or a recording of a report run.*
+*Actual application interface with fictional sample records. Demonstration results were computed by the application's matching and report code without a live SQL connection. Contact and connection labels are adapted for the portfolio, and new submissions are disabled in this demonstration.*
 
-## The business problem
+## What people do in the app
 
-A vehicle inquiry can have more than one catalog answer. Matching depends on the requested part type, vehicle identity, and available engine or submodel information. A base part also needs to connect to the appropriate branded part number and its availability.
+1. **Select the workbook.** Browse to the Excel file and preview its sheets. The app processes all worksheets and checks every inquiry for missing part mappings.
+2. **Check part mappings.** Review the editable list connecting the workbook's part groups to catalog part-type IDs. Add a missing mapping in the app or leave the affected inquiries marked for review.
+3. **Check status mappings.** Review the shared list that turns availability codes into descriptions such as Part Available, Discontinued, and Obsolete. Valid edits save for future runs.
+4. **Run the audit and open the report.** Submit the workbook, follow percentage progress, and select the completed run from history. The app opens the report folder containing one comprehensive Excel output and an unchanged copy of the input.
 
-The existing Access macro performed these lookups through a sequence of saved queries and updates. Understanding that sequence exposed cases where the intended matching rules and actual query behavior differed, including updates with several possible matching parts and joins that did not consistently preserve the requested part type.
+![The editable Part mappings page connecting sample inquiry part groups to their catalog part-type IDs](assets/app-mappings.png)
 
-The replacement makes those rules explicit and gives the team a repeatable way to produce and inspect the report.
+*The mapping lists can be maintained directly in the app. Each submitted run keeps a copy of the mappings it used.*
 
-## What users provide and receive
+![The AZ NYA Run and results page showing a completed sample run, inquiry totals, and access to its report folder](assets/app-results.png)
 
-Users select an Excel workbook and check two shared mapping lists: one connects requested part groups to catalog part-type IDs; the other explains availability codes. The application validates every input sheet before processing.
+*This sample contains eight inquiries across two sheets. The actual matching code produced nine report rows: seven original inquiries are OK and one needs REVIEW.*
 
-The completed report preserves the original worksheet names, order, and inquiry information. It adds matching base parts, branded equivalents, availability codes and descriptions, the matching level, and concise review reasons. A copy of the original workbook accompanies the report.
+Coworkers use the shared Windows app without installing Access or a separate .NET runtime, and without direct SQL access. Processing runs on a designated host computer, so closing the desktop app does not cancel a submitted job.
 
-Each inquiry receives a **Meta_ID**, unique across the workbook. When several answers apply, they appear on separate rows under that same ID. Original inquiry counts therefore remain distinct from the number of output rows.
+## What the report tells the team
 
-## Making the matching rules explicit
+The output keeps the original worksheet names, order, and inquiry information. It adds the matching base part, branded equivalents, availability codes and descriptions, the matching level used, and short reasons for anything needing review.
 
-Every lookup keeps the **Base Vehicle ID and Part Type ID** together. The application then uses the first level that returns matches:
+One inquiry can have several catalog answers. The app gives each original inquiry a **Meta_ID** and keeps its distinct answers together. In the sample shown above, inquiry 2 requests a throttle position sensor for a 2023 Ford F-150 XLT, with no engine ID supplied. The fictional catalog returns two answers at the vehicle, part-type, and submodel level:
 
-1. Submodel and engine IDs.
-2. Submodel ID.
-3. Engine ID.
-4. Base vehicle and part type alone.
+| Meta_ID | Base part | DUR part | Availability | Status |
+| --- | --- | --- | --- | --- |
+| 2 | DEMO-BASE-T02A | DEMO-TPS-201 | Part Available | OK |
+| 2 | DEMO-BASE-T02B | DEMO-TPS-202 | Part Available | OK |
 
-Levels that require missing input IDs are skipped. All distinct answers at the selected level remain visible; equivalent duplicates are combined. Availability is matched using **part number and source brand** together.
+*These are values from the generated demonstration report. Its vehicle IDs, part numbers, and applications are fictional and provide no real-world fitment guidance. The table shows selected report columns.*
 
-If a broader match produces an answer that conflicts with a supplied engine or submodel ID, the part stays visible with a REVIEW reason. Missing mappings and other defined data issues also receive review reasons. Multiple matching parts alone do not make an inquiry an error.
+Both answers remain visible, and the history counts the inquiry once. Multiple answers alone are OK. A confirmed conflict with a supplied engine or submodel ID instead adds a REVIEW reason while keeping the part visible.
 
-## A shared tool for the team
+## Why I rebuilt the Access process
 
-Coworkers open the desktop app from a shared shortcut, select their workbook, submit a run, and follow its progress. A background worker on a designated Windows computer processes queued jobs one at a time. Closing the desktop app does not cancel a submitted run.
+The existing macro used a sequence of saved queries and updates whose matching decisions were difficult to follow. Tracing individual inquiries exposed ambiguous updates with several possible part matches and joins that did not consistently preserve the requested part type.
 
-SQL Server retrieves the relevant catalog records. The .NET processor applies the matching rules and creates the report. Coworkers do not need Access, direct SQL access, or a separately installed .NET runtime.
-
-Each run retains its input, mapping version, catalog extract, and internal matching evidence. Shared mapping edits apply to future runs, keeping earlier results tied to the information used to generate them.
-
-The [architecture notes](docs/architecture.md) explain the data connections, processing boundary, and matching decisions.
+I worked through those cases and defined explicit rules. Every lookup keeps the vehicle and part type together, follows the agreed engine/submodel matching order, and preserves alternatives. The output makes those decisions inspectable through match levels, conditions, and review reasons.
 
 ## My contribution
 
-I investigated the Access workflow, traced representative inquiries through its queries, and translated the findings into explicit business rules. I directed the iterative development of the desktop workflow, matching behavior, report layout, shared deployment, and verification checks, using AI coding assistance throughout.
+- Investigated the Access macro and traced representative inquiries through its queries and outputs.
+- Turned unclear matching behavior into explicit business rules and review conditions.
+- Designed and iterated the desktop workflow, editable mappings, progress display, run history, and Excel report.
+- Delivered the shared client and host processing setup, and verified matching behavior and report integrity.
 
-The project connects catalog knowledge with application delivery: understanding what an answer means, deciding how ambiguous cases should appear, and making the process usable by the team.
+I used AI coding assistance while defining requirements, directing changes, and reviewing the application's behavior.
 
-## Verification and scope
+## How the application works
 
-Recorded validation on December 3, 2026 covered **98,209 inquiries across nine worksheets**, producing **113,272 output rows** because some inquiries had multiple matching answers. The automated suite recorded **452 passing checks**. The [verification notes](docs/verification.md) distinguish these checks from measured business impact and explain their limits.
+The desktop client submits work through a shared queue. A host worker starts the .NET processor, SQL Server retrieves the relevant catalog records, and C# applies the matching rules and creates the workbook. Jobs run one at a time, with completion published after the output files are saved and verified.
 
-The application relies on the configured catalog sources, shared network storage, and an available processing host. It produces reports for review and does not update the source catalog.
+Each run retains its input, mappings, catalog extract, and matching evidence. The [architecture notes](docs/architecture.md) explain the data connections, matching order, and processing setup.
 
-This repository is a documentation case study. Production source, data, connection settings, and internal deployment identifiers are not included.
+## Tested with a complete workbook
+
+Recorded validation on December 3, 2026 covered **98,209 inquiries across nine worksheets**, producing **113,272 output rows** because some inquiries had multiple matching answers. The automated suite recorded **452 passing checks**. The [verification notes](docs/verification.md) describe the checks and their limits.
+
+The application depends on the configured catalog sources, network storage, and processing host. It produces reports for review and does not update the source catalog. The recorded volume demonstrates a tested workload; time savings and financial impact have not been measured.
+
+This repository documents the application. Production source, data, connection settings, and internal deployment identifiers remain private.
 
 Built by [Can Kuvelet](https://kuvelet.github.io/portfolio/).
