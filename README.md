@@ -1,4 +1,4 @@
-# AZ NYA — Parts Inquiry Desktop App
+# Parts Inquiry App
 
 **A Windows application that turns vehicle and part inquiries into a completed parts-and-availability report.**
 
