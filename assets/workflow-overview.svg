@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title description">
+  <title id="title">Catalog Inquiry Automation</title>
+  <desc id="description">Workflow illustration of an Excel workbook moving through catalog matching and brand availability lookups to an Excel report.</desc>
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f7fafc"/><stop offset="1" stop-color="#eaf1f6"/></linearGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="15" flood-color="#243e55" flood-opacity=".045"/></filter>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M1 1 L6 4 L1 7" fill="none" stroke="#75a2c4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#paper)"/>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <rect x="76" y="76" width="6" height="54" rx="3" fill="#1267a3"/>
+    <text x="104" y="115" fill="#52758e" font-size="29" font-weight="600" letter-spacing="3">AZ NYA</text>
+    <text x="76" y="216" fill="#213a4c" font-size="65" font-weight="650" letter-spacing="-2">Catalog Inquiry Automation</text>
+    <text x="78" y="279" fill="#5f7484" font-size="34">From Access to a shared reporting app</text>
+
+    <g stroke="#75a2c4" stroke-width="3" marker-end="url(#arrow)">
+      <path d="M412 548 H442"/><path d="M790 548 H820"/><path d="M1168 548 H1198"/>
+    </g>
+    <g filter="url(#shadow)" fill="#fff" stroke="#d7e3eb" stroke-width="2">
+      <rect x="76" y="361" width="326" height="374" rx="16"/>
+      <rect x="454" y="361" width="326" height="374" rx="16"/>
+      <rect x="832" y="361" width="326" height="374" rx="16"/>
+      <rect x="1210" y="361" width="314" height="374" rx="16"/>
+    </g>
+
+    <g fill="#eaf3fa">
+      <rect x="110" y="398" width="92" height="92" rx="20"/>
+      <rect x="488" y="398" width="92" height="92" rx="20"/>
+      <rect x="866" y="398" width="92" height="92" rx="20"/>
+      <rect x="1244" y="398" width="92" height="92" rx="20"/>
+    </g>
+    <g fill="none" stroke="#1267a3" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="130" y="419" width="51" height="50" rx="5"/>
+      <path d="M130 433 H181 M146 433 V469 M163 433 V469 M130 451 H181"/>
+      <ellipse cx="534" cy="425" rx="27" ry="10"/>
+      <path d="M507 425 V462 C507 475 561 475 561 462 V425 M507 443 C507 456 561 456 561 443"/>
+      <circle cx="894" cy="431" r="10"/><circle cx="931" cy="455" r="10"/>
+      <path d="M903 436 L921 450 M884 462 H900 M921 424 H937"/>
+      <path d="M1274 417 H1301 L1313 429 V471 H1269 V423 Q1269 417 1274 417 M1300 417 V430 H1313 M1280 443 H1301 M1280 455 H1291"/>
+    </g>
+    <g fill="#86a0b3" font-size="26" font-weight="600">
+      <text x="337" y="433">01</text><text x="715" y="433">02</text><text x="1093" y="433">03</text><text x="1459" y="433">04</text>
+    </g>
+    <g fill="#213a4c" font-size="39" font-weight="600" letter-spacing="-.6">
+      <text x="110" y="557">Excel<tspan x="110" dy="49">workbook</tspan></text>
+      <text x="488" y="557">Catalog<tspan x="488" dy="49">matching</tspan></text>
+      <text x="866" y="557">Brand +<tspan x="866" dy="49">availability</tspan></text>
+      <text x="1244" y="557">Excel<tspan x="1244" dy="49">report</tspan></text>
+    </g>
+    <g fill="#687e8d" font-size="27">
+      <text x="110" y="680">All input sheets</text>
+      <text x="488" y="680">Explicit ID rules</text>
+      <text x="866" y="680">Connected answers</text>
+      <text x="1244" y="680">Clear review reasons</text>
+    </g>
+    <text x="80" y="824" fill="#30536e" font-size="35" font-weight="500">Keep every inquiry. Explain every matching answer.</text>
+    <path d="M76 878 H1524" fill="none" stroke="#d0dee8" stroke-width="2"/>
+    <text x="80" y="935" fill="#617b8e" font-size="26">C# / .NET  ·  SQL Server  ·  Excel</text>
+    <text x="1520" y="935" fill="#7b8e9b" text-anchor="end" font-size="24">Workflow illustration</text>
+  </g>
+</svg>
