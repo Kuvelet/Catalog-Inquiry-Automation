@@ -1,114 +1,155 @@
 # Parts Inquiry App
 
-**A Windows application that helps a catalog team answer vehicle-and-part inquiries in Excel.**
+**A Windows desktop application that turns vehicle and part inquiries into reports of matching catalog parts, branded equivalents, and availability status.**
 
-A request for an automotive part starts with a vehicle and a component. Answering it requires connecting that information to the company’s catalog, finding the corresponding branded part numbers, and checking their catalog availability status.
+Answering a parts inquiry requires connecting a vehicle and requested component to the company’s catalog, identifying the corresponding branded part numbers, and interpreting their availability codes.
 
-I built Parts Inquiry App to replace an existing Microsoft Access reporting workflow with a shared desktop application. Users select a workbook, check two editable mapping lists, and generate one report containing matching parts, alternative answers, and explanations for records that need review.
+I rebuilt an existing Microsoft Access workflow as a shared desktop application with explicit matching rules, editable mappings, and traceable reports. Coworkers can submit a workbook, follow processing, and review the returned answers without operating Access queries or connecting directly to SQL Server.
 
-**Status:** Deployed for internal use on Windows.  
-**Technology:** C#, .NET, Windows Forms, SQL Server, and Excel.
-
-[View the application walkthrough](https://kuvelet.github.io/portfolio/az-nya/)
+Built with **C#/.NET, Windows Forms, and SQL Server**. The application appears as **AZ NYA** in its interface and internal implementation.
 
 ## The business problem
 
-The existing Access process already automated report generation, but its decisions were spread across saved queries and successive table updates. Understanding why a particular part appeared required tracing the inquiry through that sequence.
+The existing Access process already automated reporting, but its logic was distributed across saved queries and successive table updates. Understanding why a particular part appeared required tracing an inquiry through that sequence.
 
-This became especially important when several catalog records matched the same request. Some updates did not clearly define which answer should win, and some later joins did not consistently preserve the requested part type.
+This mattered when several catalog records matched the same request. Some updates did not clearly establish which answer should win, and some later joins did not consistently preserve the requested part type.
 
-The challenge was to make those decisions explicit while giving coworkers a practical way to run the process without needing Access, direct SQL Server access, or knowledge of the underlying queries.
+The work therefore involved both clarifying the business rules and delivering a practical interface for the team. The resulting report needed to preserve alternative answers and explain when a record required further attention.
 
 ## What I built
 
-Parts Inquiry App brings workbook selection, shared mappings, processing, and report history into one desktop interface.
+Parts Inquiry App brings workbook selection, shared mapping maintenance, processing, and report history into one Windows interface.
 
-It processes every worksheet in an input workbook and produces one comprehensive Excel report, preserving the original sheet names, sheet order, and inquiry information. A copy of the original input is saved alongside it.
+It processes every worksheet in the selected workbook and produces one comprehensive report, preserving the original worksheet names, order, and inquiry information. Each inquiry receives a unique identifier, `Meta_ID`, which connects its returned answers to the original request.
 
-The application adds the internal catalog part number, corresponding branded part numbers, catalog availability, the matching level used, and short review reasons.
+The report adds:
+
+- Internal catalog part numbers and their branded equivalents.
+- Catalog availability descriptions.
+- The matching level used.
+- Application conditions and review reasons.
+
+An **internal base part number** identifies a part in the company catalog. A **branded equivalent** is its corresponding number under a particular brand. Availability describes catalog statuses such as “Part Available” or “Discontinued”; it is not a live inventory count.
+
+### Application interface
 
 ![Parts Inquiry App showing workbook selection and an inquiry preview](https://raw.githubusercontent.com/Kuvelet/Catalog-Inquiry-Automation/main/assets/app-workbook.png)
 
-*The actual application interface, shown with fictional sample records and adapted connection labels. The demonstration uses the application’s matching and report code without connecting to the production database.*
+*Application interface shown with fictional records and adapted connection labels. The presentation uses results prepared beforehand by the actual matching and report code, without a production database connection. New submissions are disabled in this presentation.*
 
-## From workbook to report
+[View the application walkthrough](https://kuvelet.github.io/portfolio/az-nya/)
 
-| Step | What happens |
-|---|---|
-| **1. Select the workbook** | The app reads all worksheets and checks every inquiry for missing part mappings. Each input row receives a unique identifier called `Meta_ID`. |
-| **2. Check the shared mappings** | Users can edit two translation lists: one connects the workbook’s part descriptions to catalog part types; the other turns availability codes into readable descriptions. |
-| **3. Find catalog matches** | The app retrieves relevant records from SQL Server and applies the agreed vehicle, part-type, submodel, and engine matching rules. |
-| **4. Connect branded parts and availability** | Internal catalog numbers are connected to their branded equivalents. Availability is looked up using both the branded part number and its brand. |
-| **5. Open the completed report** | Users can inspect the answers, filter records needing review, and return to earlier runs through the app’s history. |
+## How the workflow works
 
-An **internal base part number** identifies the part in the company’s catalog. A **branded equivalent** is the corresponding number sold under a particular brand. Catalog availability describes statuses such as “Part Available” or “Discontinued”; it is not a live inventory count.
+1. **Select a workbook.** The application reads all worksheets, previews the inquiries, and identifies missing part mappings.
 
-### How matching works
+2. **Check the shared mappings.** One mapping connects incoming part descriptions to catalog part-type identifiers. Another translates availability codes into readable descriptions.
 
-Every matching level keeps the vehicle and requested part type together. The app then tries:
+3. **Retrieve the relevant catalog records.** The processing host queries SQL Server for the requested vehicle and part-type combinations, related branded equivalents, and availability records.
+
+4. **Apply the matching rules.** The C# processor selects the appropriate matching level and retains distinct answers with their supporting application details.
+
+5. **Generate and verify the report.** The application writes the output, checks it against the expected results, and publishes it alongside a copy of the original input. Users can return to completed runs through the application’s history.
+
+### Matching and review decisions
+
+Every matching level retains the **vehicle identifier and requested part-type identifier**. Within that scope, the processor tries:
 
 1. Submodel and engine.
 2. Submodel.
 3. Engine.
 4. Vehicle and part type alone.
 
-A **submodel** is a vehicle trim or variant, such as XLT. Matching uses identifiers rather than make or model names. Levels requiring information missing from the input are skipped, and the first level with matches supplies the answers.
+A **submodel** is a vehicle trim or variant. Levels requiring identifiers absent from the inquiry are skipped, and the first level with matches supplies the application set.
 
-If a broader match produces an answer that explicitly conflicts with a supplied engine or submodel identifier, the part remains visible and receives a short **REVIEW** explanation.
+Distinct answers remain visible under the same inquiry identifier. Multiple matches alone do not trigger review. For example, an inquiry without an engine identifier can legitimately return multiple parts at the vehicle, part-type, and submodel level.
 
-### Why one inquiry can produce several rows
+Confirmed engine or submodel conflicts and defined mapping problems receive **REVIEW** explanations. Inquiries with no match and base parts without branded equivalents remain visible.
 
-The app preserves different answers instead of silently selecting one.
+**OK** means the application’s review rules were not triggered. Supporting catalog conditions remain available for the reviewer to inspect.
 
-In the demonstration workbook, a 2023 Ford F-150 XLT inquiry requests a throttle position sensor—a component that reports throttle position—but provides no engine identifier. Two distinct answers match at the vehicle, part-type, and submodel level:
+## Technologies and system design
 
-| Inquiry (`Meta_ID`) | Internal part number | Branded part number | Catalog availability | Status |
-|---|---|---|---|---|
-| 2 | DEMO-BASE-T02A | DEMO-TPS-201 | Part Available | OK |
-| 2 | DEMO-BASE-T02B | DEMO-TPS-202 | Part Available | OK |
+| Technology or component | Role |
+| --- | --- |
+| **C# / .NET 10** | Matching rules, processing, report generation, and shared application logic. |
+| **Windows Forms** | Workbook preview, mapping editors, submission, progress, and run history. |
+| **SQL Server / Microsoft.Data.SqlClient** | Retrieval of catalog applications, part translations, and availability records. |
+| **ExcelDataReader** | Reading inquiry workbooks. |
+| **Open XML SDK** | Writing and verifying report workbooks. |
+| **Shared-folder queue and host worker** | Separating coworker submissions from processing and database access. |
 
-*These fictional part numbers come from the generated demonstration report, not a real vehicle compatibility recommendation.*
+```mermaid
+flowchart LR
+    Workbook["Inquiry workbook"] --> Client["Windows desktop client"]
+    Mappings["Shared mappings"] --> Client
+    Client --> Queue["Shared job queue"]
+    Queue --> Worker["Host worker"]
+    Worker --> Processor[".NET processor"]
+    SQL["SQL Server catalog sources"] --> Processor
+    Processor --> Report["Verified report and input copy"]
+    Processor --> Evidence["Run history and supporting evidence"]
+```
 
-Both answers retain the same inquiry identifier. Multiple answers alone do not trigger review, and the run history counts them as one original inquiry.
+Coworkers launch a self-contained Windows client from a shared shortcut. A designated host processes queued jobs one at a time. Closing the client does not cancel submitted work.
 
-Missing mappings and confirmed engine or submodel conflicts can trigger **REVIEW**. An inquiry with no catalog match remains in the report. **OK** means none of the application’s review rules were triggered; catalog conditions remain available for the reviewer to inspect.
+### Design choices and reliability
+
+**Keep matching decisions explicit.** The fallback order is defined in application logic, and each answer identifies the matching level used.
+
+**Preserve meaningful alternatives.** Equivalent displayed answers are consolidated while their evidence is retained. Distinct answers remain separate rather than being silently replaced.
+
+**Match availability by brand and part number.** This avoids treating identical part-number text under different brands as the same availability record.
+
+**Retain run evidence.** Each run preserves its input, mapping copy, catalog extract, and matching results. Later mapping changes apply to future submissions.
+
+**Verify the written workbook.** Before publication, the application reopens the report and compares worksheet structure, headers, rows, and values with the expected output.
+
+The application reads the source catalog without modifying it.
+
+[Architecture and matching rules](https://github.com/Kuvelet/Catalog-Inquiry-Automation/blob/main/docs/architecture.md)
 
 ## My contribution
 
-I worked through the project from investigating the existing process to delivering the shared application:
+My work covered investigating the Access workflow, defining the matching and review policies, shaping the desktop experience, and directing delivery and verification.
 
-- **Investigated the Access workflow:** traced individual inquiries through its queries and compared the resulting parts.
-- **Defined the matching behavior:** clarified fallback order, treatment of multiple answers, and the conditions that should require review.
-- **Shaped the user workflow:** iterated on workbook selection, editable mappings, progress reporting, run history, and Excel output.
-- **Directed delivery and verification:** established the shared deployment approach and checked that changes preserved the agreed rules and report contents.
+I traced inquiries through the existing queries, clarified how fallback matching and multiple answers should behave, and iterated on workbook selection, shared mappings, report contents, progress, and run history.
 
-I used AI-assisted development while defining requirements, directing implementation changes, and reviewing the application’s behavior.
+I used AI-assisted development while defining requirements, directing implementation changes, and reviewing application behavior. The catalog systems and their records were existing resources; my work focused on the application and business logic connecting them to the inquiry process.
 
-## Why it matters
+## Results and practical value
 
-The report gives reviewers the answer and the context behind it. They can see which matching level was used, compare alternatives under the same inquiry identifier, and understand why a record needs attention.
+The report provides both the returned parts and the context behind them. Reviewers can compare alternatives, inspect the matching level, and understand why an answer needs attention.
 
-Shared mappings let the team maintain the translations used by future runs through the application. Saved run evidence preserves the input and mappings used for earlier results.
+Recorded verification on **December 3, 2026** covered:
 
-The project’s value is a more understandable and accessible reporting process. I have not measured time savings, financial impact, or adoption rates.
+| Measure | Recorded result |
+| --- | ---: |
+| Original inquiries | 98,209 |
+| Input worksheets | 9 |
+| Report rows | 113,272 |
 
-## Technical design and reliability
+Report rows exceed inquiries because one inquiry can produce several distinct answers. Run-history totals count each original inquiry once.
 
-The Windows client submits work to a shared queue. A designated host computer processes jobs one at a time, so coworkers do not need direct database access or a separate .NET installation. Processing continues if the submitting user closes the client.
+These figures establish a tested workload. Time savings, adoption, and financial impact have not been measured.
 
-SQL Server supplies the catalog records; C# applies the matching rules and generates the workbook. The application reads the source catalog without modifying it.
+## Current scope
 
-Each run retains its input, mappings, catalog extract, and result evidence. Before publishing a report, the application reopens the generated workbook and checks its worksheet structure, headers, and values against the expected output.
+Parts Inquiry App is deployed internally on Windows. It supports multi-sheet inquiry processing, editable shared mappings, catalog matching, branded-part and availability lookup, report generation, and run history.
 
-A documented verification on **December 3, 2026** covered **98,209 inquiries across nine worksheets**, producing **113,272 report rows**. The recorded test suite had **452 passing checks**. These demonstrate tested workload and behavior, not proof that every source catalog record is correct.
+The recorded automated verification completed with **452 passing checks**, with one filesystem symbolic-link fixture skipped. The checks cover matching and fallback behavior, alternative answers, brand-specific availability, review reasons, workbook output, and publication behavior.
 
-## Repository scope and deployment
+The public repository is a documentation-only case study containing the project explanation, interface captures, architecture, and summarized verification evidence. Production source, operational configuration, company data, the internal test suite, and executables remain private.
 
-This repository is a public case study. Production source code, business data, connection settings, and the internal executable are not distributed here.
+## Technical review
 
-The deployed application depends on the shared network location, the processing host, and access to the configured catalog sources.
+The published documentation explains the implementation without requiring access to the company environment:
 
-- [Architecture and matching rules](https://github.com/Kuvelet/Catalog-Inquiry-Automation/blob/main/docs/architecture.md)
-- [Verification evidence and limitations](https://github.com/Kuvelet/Catalog-Inquiry-Automation/blob/main/docs/verification.md)
+| Review area | Reference |
+| --- | --- |
+| Component responsibilities and data flow | [Architecture](https://github.com/Kuvelet/Catalog-Inquiry-Automation/blob/main/docs/architecture.md) |
+| Matching hierarchy, alternatives, and review rules | [Matching decisions](https://github.com/Kuvelet/Catalog-Inquiry-Automation/blob/main/docs/architecture.md#choosing-and-preserving-answers) |
+| Recorded workbook and automated checks | [Verification evidence](https://github.com/Kuvelet/Catalog-Inquiry-Automation/blob/main/docs/verification.md) |
+| Desktop workflow and report presentation | [Application walkthrough](https://kuvelet.github.io/portfolio/az-nya/) |
 
 Built by [Can Kuvelet](https://kuvelet.github.io/portfolio/).
